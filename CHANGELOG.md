@@ -4,6 +4,8 @@ Theo [Semantic Versioning](https://semver.org/lang/vi/). Trước 1.0.0, bản M
 
 ## [Chưa phát hành]
 
+## 0.5.0 (2026-12-19)
+
 - Model: `Order::$refunded_amount` và `OrderItem::$refunded_amount` (tiền đã hoàn: cả dòng, hoặc một phần khi dòng xong mà giao thiếu).
 - README: trạng thái của dòng và đơn (`partial`), thứ tự `items`, đọc tiền hoàn.
 
