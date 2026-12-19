@@ -4,6 +4,9 @@ Theo [Semantic Versioning](https://semver.org/lang/vi/). Trước 1.0.0, bản M
 
 ## [Chưa phát hành]
 
+- Model: `Order::$refunded_amount` và `OrderItem::$refunded_amount` (tiền đã hoàn: cả dòng, hoặc một phần khi dòng xong mà giao thiếu).
+- README: trạng thái của dòng và đơn (`partial`), thứ tự `items`, đọc tiền hoàn.
+
 ## 0.4.0 (2026-12-19)
 
 - Đặt đơn **nhiều gói** của cùng một sản phẩm: `orders->create(['items' => [['package_id' => 216, 'quantity' => 2], ['package_id' => 217]], 'fields' => …])`; `vouchers->check()` cũng nhận `items`. Mã lỗi mới `ErrorCode::MIXED_PRODUCTS`.

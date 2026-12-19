@@ -287,6 +287,16 @@ foreach ($card2k->orders->all(['updated_since' => new DateTimeImmutable('-1 hour
 }
 ```
 
+Mỗi dòng (`$order->items`, thứ tự cố định) có `status` riêng: `pending`, `processing`, `completed`, `refunded`. Đơn là `partial` khi mọi dòng đã kết thúc mà có cả dòng xong lẫn dòng hoàn. Tiền đã hoàn: `$item->refunded_amount` (cả dòng, hoặc một phần khi dòng xong mà giao thiếu) và tổng `$order->refunded_amount`.
+
+```php
+foreach ($order->items as $item) {
+    if ($item->refunded_amount > 0) {
+        echo $item->package['name'], ': hoàn ', $item->refunded_amount, ' (', $item->note, ')', PHP_EOL;
+    }
+}
+```
+
 ### Đổi thẻ cào
 
 Tiền nhận được cộng vào **Ví đổi thẻ**. `reference` là mã của bạn cho thẻ: gửi lại cùng `reference` thì chỉ nhận lại thẻ cũ. Phản hồi và webhook **không bao giờ** chứa mã thẻ.
