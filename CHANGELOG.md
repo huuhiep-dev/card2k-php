@@ -4,6 +4,11 @@ Theo [Semantic Versioning](https://semver.org/lang/vi/). Trước 1.0.0, bản M
 
 ## [Chưa phát hành]
 
+## 0.6.1 (2026-12-19)
+
+- Cập nhật mô tả theo tài liệu shop (spec 3.4.1): `Order::$status` (dòng giao thiếu vẫn `completed`, đọc `refunded_amount`), `OrderItem::$refunded_amount`.
+- README: Idempotency-Key được nhớ mãi theo kết nối, không phân biệt chữ hoa, chữ thường.
+
 ## 0.6.0 (2026-12-19)
 
 - Robux Topup: `$card2k->orders->answerRobloxLogin($code, $itemId, $action, $value)` gửi câu trả lời xác minh đăng nhập Roblox của khách; model `OrderItem::$roblox_login`, `Product::$login_verification`.

@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
  */
 final class Client
 {
-    public const VERSION = '0.6.0';
+    public const VERSION = '0.6.1';
 
     /** Biến môi trường chứa key, đọc khi không truyền key vào. */
     public const ENV_KEY = 'CARD2K_API_KEY';
