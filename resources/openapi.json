@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "API v3",
-        "version": "3.2.0",
+        "version": "3.3.0",
         "description": "REST API v3 của shop cho đối tác: tài khoản, sản phẩm (nạp game, thẻ cào, Sò Garena hàng chờ), đặt đơn và tra đơn, đổi thẻ cào, ví (nạp tiền, chuyển ví, lịch sử giao dịch), bảo hành, đổi phí ưu tiên Sò, kiểm tra mã giảm giá, sự kiện webhook.\n\n- Xác thực: header `Authorization: Bearer <api_key>` (kết nối loại API v3).\n- Tiền: số nguyên VND. Thời gian: ISO 8601.\n- Lỗi: mã HTTP thật và `{ \"error\": { \"code\", \"message\", … } }`. Xử lý theo `code`, không theo `message`.\n- Mỗi phản hồi có header `X-Request-Id`.\n- Tương thích: trong v3 chỉ **thêm** field, endpoint, mã lỗi; không đổi hay bỏ thứ đã có. Code của bạn nên bỏ qua field lạ."
     },
     "servers": [
@@ -234,7 +234,7 @@
                 "operationId": "createOrder",
                 "tags": ["Đơn hàng"],
                 "summary": "Đặt đơn (trừ Ví mua hàng)",
-                "description": "Cần quyền `orders`. Cùng `Idempotency-Key` và cùng nội dung → HTTP 200 với đơn cũ, không trừ tiền lần nữa; cùng key, nội dung khác → 422 `idempotency_key_reused`. Nhiều gói của cùng một sản phẩm trong một đơn: gửi `items` [{`package_id`, `quantity`}] (tối đa 5 gói); gói khác sản phẩm → 422 `mixed_products`.",
+                "description": "Cần quyền `orders`. Cùng `Idempotency-Key` và cùng nội dung → HTTP 200 với đơn cũ, không trừ tiền lần nữa; cùng key, nội dung khác → 422 `idempotency_key_reused`. Nhiều gói của cùng một sản phẩm trong một đơn: gửi `items` [{`package_id`, `quantity`}] (tối đa 5 gói); gói khác sản phẩm → 422 `mixed_products`. Key được tra **trước** mọi kiểm tra số dư, hàng, gói: đơn đã tạo luôn được trả lại (200), không bao giờ 402/422 nghiệp vụ; đơn đầu đang tạo dở → 409 `request_in_progress`. Xác thực, giới hạn lượt và sai dạng body (400 / 422 `validation_failed`) xảy ra trước bước này.",
                 "parameters": [
                     {
                         "name": "Idempotency-Key",
@@ -1508,7 +1508,7 @@
                         "type": "array",
                         "minItems": 1,
                         "maxItems": 5,
-                        "description": "Mua nhiều gói của **cùng một sản phẩm** trong một đơn (như giỏ hàng trên web): tối đa 5 gói khác nhau, mỗi gói một lần. Gửi `items` thì không gửi `package_id` / `quantity`.",
+                        "description": "Mua nhiều gói của **cùng một sản phẩm** trong một đơn (như giỏ hàng trên web): tối đa 5 gói khác nhau, mỗi gói một lần. Gửi `items` thì không gửi `package_id` / `quantity`. Gói ghi hai lần → 422 `validation_failed` (`error.fields` chỉ `items.N.package_id`). `items` chỉ một gói vẫn được, là cùng một yêu cầu với `package_id` + `quantity`. Sò hàng chờ dùng được: mỗi đơn vị một dòng có `queue` riêng, cả đơn chung `queue.account` và phí ưu tiên lúc đặt.",
                         "items": {
                             "type": "object",
                             "required": ["package_id"],
@@ -1571,7 +1571,8 @@
                     "partial",
                     "refunded",
                     "cancelled"
-                ]
+                ],
+                "description": "Đơn API (trả bằng ví) chỉ gặp `pending`, `processing`, `completed`, `partial`, `refunded`; `awaiting_payment` và `cancelled` chỉ có ở đơn chuyển khoản trên web. Dòng (`items[].status`): `pending`, `processing`, `completed`, `refunded`. Dòng lỗi chờ shop xem giữ `pending`/`processing` tới khi shop hoàn thành hoặc hoàn tiền. Đơn tính theo các dòng: mọi dòng `completed` → `completed`; mọi dòng `refunded` → `refunded`; mọi dòng đã kết thúc, có cả hai → `partial`; còn dòng chưa xong mà đã có dòng xong hoặc đang nạp → `processing`; còn lại → `pending`."
             },
             "OrderResponse": {
                 "type": "object",
@@ -1628,6 +1629,7 @@
                     "unit_price",
                     "list_price",
                     "total",
+                    "refunded_amount",
                     "voucher",
                     "fields",
                     "items",
@@ -1714,6 +1716,10 @@
                     "total": {
                         "type": "integer"
                     },
+                    "refunded_amount": {
+                        "type": "integer",
+                        "description": "Tổng tiền đã hoàn vào ví: dòng hoàn cả + phần hoàn của dòng xong thiếu. Bằng tổng `items[].refunded_amount`."
+                    },
                     "voucher": {
                         "type": ["object", "null"],
                         "required": ["code", "discount"],
@@ -1748,7 +1754,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/OrderItem"
-                        }
+                        },
+                        "description": "Mỗi đơn vị một dòng, thứ tự cố định theo `id` tăng dần (thứ tự tạo; đơn nhiều gói theo thứ tự gói trong `items` lúc đặt)."
                     },
                     "cards": {
                         "type": "array",
@@ -1791,6 +1798,7 @@
                     "price",
                     "list_price",
                     "status",
+                    "refunded_amount",
                     "note",
                     "cards",
                     "queue",
@@ -1822,6 +1830,10 @@
                     },
                     "status": {
                         "$ref": "#/components/schemas/OrderStatus"
+                    },
+                    "refunded_amount": {
+                        "type": "integer",
+                        "description": "Tiền đã hoàn cho dòng: cả `price` khi `refunded`; một phần khi dòng `completed` nhưng giao thiếu (lý do ở `note`; Sò hàng chờ: bằng `queue.refunded`); 0 khi không hoàn."
                     },
                     "note": {
                         "type": ["string", "null"]

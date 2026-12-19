@@ -14,6 +14,7 @@ namespace Card2K\Model;
  * @property-read int $price Số đã trả cho dòng này (sau mã giảm giá, gồm phí ưu tiên Sò)
  * @property-read int $list_price Giá dòng trước mã giảm giá
  * @property-read string $status
+ * @property-read int $refunded_amount Tiền đã hoàn cho dòng: cả `price` khi `refunded`; một phần khi dòng `completed` nhưng giao thiếu (lý do ở `note`; Sò hàng chờ: bằng `queue.refunded`); 0 khi không hoàn.
  * @property-read string|null $note
  * @property-read list<Card> $cards
  * @property-read list<array{username: string, password: string, note: string|null}> $accounts Logins delivered (products with `delivery_format` "account"); empty otherwise.

@@ -19,9 +19,10 @@ namespace Card2K\Model;
  * @property-read int|null $unit_price Đơn giá đã trả của đơn một gói; `null` khi đơn có nhiều gói (xem `items[].price`).
  * @property-read int|null $list_price Đơn giá trước giảm của đơn một gói; `null` khi đơn có nhiều gói (xem `items[].list_price`).
  * @property-read int $total
+ * @property-read int $refunded_amount Tổng tiền đã hoàn vào ví: dòng hoàn cả + phần hoàn của dòng xong thiếu. Bằng tổng `items[].refunded_amount`.
  * @property-read array{code: string, discount: int}|null $voucher
  * @property-read list<array{id: int|null, label: string, value: string}> $fields
- * @property-read list<OrderItem> $items
+ * @property-read list<OrderItem> $items Mỗi đơn vị một dòng, thứ tự cố định theo `id` tăng dần (thứ tự tạo; đơn nhiều gói theo thứ tự gói trong `items` lúc đặt).
  * @property-read list<Card> $cards
  * @property-read list<array{username: string, password: string, note: string|null}> $accounts Logins delivered (products with `delivery_format` "account"); empty otherwise.
  * @property-read string|null $note
