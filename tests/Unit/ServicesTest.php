@@ -144,6 +144,27 @@ final class ServicesTest extends TestCase
         self::assertInstanceOf(Order::class, $client->orders->changeQueuePriority('DH1', 1, ['top' => true])->order);
     }
 
+    public function test_an_order_of_several_packages_sends_items_and_reads_each_package(): void
+    {
+        $spec = Spec::load();
+        $this->http
+            ->json(201, (array) $spec->sample($spec->responseSchema('POST', '/orders')))
+            ->json(200, (array) $spec->sample($spec->responseSchema('POST', '/vouchers/check')));
+        $client = $this->client();
+        $items = [['package_id' => 12, 'quantity' => 2], ['package_id' => 13]];
+
+        $order = $client->orders->create(['items' => $items, 'fields' => [3 => '123456789']], 'DON-1003');
+
+        self::assertSame(['items' => $items, 'fields' => ['3' => '123456789']], $this->http->lastBody());
+        self::assertSame('DON-1003', $this->http->last()->getHeaderLine('Idempotency-Key'));
+        self::assertSame([['id' => 1, 'name' => 'x', 'quantity' => 1, 'total' => 1]], $order->packages);
+        self::assertSame(['id' => 1, 'name' => 'x'], $order->items[0]->package);
+        self::assertSame(1, $order->items[0]->price);
+
+        $client->vouchers->check(['items' => $items, 'voucher_code' => 'GIAM10']);
+        self::assertSame(['items' => $items, 'voucher_code' => 'GIAM10'], $this->http->lastBody());
+    }
+
     public function test_an_empty_fields_list_is_sent_as_a_json_object(): void
     {
         $this->http->json(201, ['data' => ['code' => 'DH1']]);

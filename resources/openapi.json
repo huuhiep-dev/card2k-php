@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "API v3",
-        "version": "3.1.0",
+        "version": "3.2.0",
         "description": "REST API v3 của shop cho đối tác: tài khoản, sản phẩm (nạp game, thẻ cào, Sò Garena hàng chờ), đặt đơn và tra đơn, đổi thẻ cào, ví (nạp tiền, chuyển ví, lịch sử giao dịch), bảo hành, đổi phí ưu tiên Sò, kiểm tra mã giảm giá, sự kiện webhook.\n\n- Xác thực: header `Authorization: Bearer <api_key>` (kết nối loại API v3).\n- Tiền: số nguyên VND. Thời gian: ISO 8601.\n- Lỗi: mã HTTP thật và `{ \"error\": { \"code\", \"message\", … } }`. Xử lý theo `code`, không theo `message`.\n- Mỗi phản hồi có header `X-Request-Id`.\n- Tương thích: trong v3 chỉ **thêm** field, endpoint, mã lỗi; không đổi hay bỏ thứ đã có. Code của bạn nên bỏ qua field lạ."
     },
     "servers": [
@@ -234,7 +234,7 @@
                 "operationId": "createOrder",
                 "tags": ["Đơn hàng"],
                 "summary": "Đặt đơn (trừ Ví mua hàng)",
-                "description": "Cần quyền `orders`. Cùng `Idempotency-Key` và cùng nội dung → HTTP 200 với đơn cũ, không trừ tiền lần nữa; cùng key, nội dung khác → 422 `idempotency_key_reused`.",
+                "description": "Cần quyền `orders`. Cùng `Idempotency-Key` và cùng nội dung → HTTP 200 với đơn cũ, không trừ tiền lần nữa; cùng key, nội dung khác → 422 `idempotency_key_reused`. Nhiều gói của cùng một sản phẩm trong một đơn: gửi `items` [{`package_id`, `quantity`}] (tối đa 5 gói); gói khác sản phẩm → 422 `mixed_products`.",
                 "parameters": [
                     {
                         "name": "Idempotency-Key",
@@ -879,7 +879,7 @@
             "post": {
                 "operationId": "checkVoucher",
                 "tags": ["Đơn hàng"],
-                "summary": "Xem mã giảm giá giảm bao nhiêu cho một gói, trước khi đặt đơn",
+                "summary": "Xem mã giảm giá giảm bao nhiêu cho một gói (hoặc các gói của `items`), trước khi đặt đơn",
                 "description": "Cần quyền `orders`. Không dùng mất lượt của mã. Tối đa 20 lần mỗi phút.",
                 "requestBody": {
                     "required": true,
@@ -1184,7 +1184,7 @@
                         "properties": {
                             "code": {
                                 "type": "string",
-                                "description": "missing_api_key, invalid_api_key, wrong_connection_type, connection_locked, connection_disabled, account_blocked, ip_not_allowed, scope_not_granted, maintenance, not_found, method_not_allowed, rate_limited, server_error, validation_failed, idempotency_key_required, idempotency_key_reused, request_in_progress, product_not_found, package_not_found, order_not_found, event_not_found, package_unavailable, product_unavailable, price_changed, quantity_too_large, invalid_fields, invalid_queue, voucher_refused, insufficient_balance, order_refused, phone_verification_required, reference_reused, card_not_found, telco_unavailable, value_invalid, value_unavailable, invalid_card_format, card_already_submitted, card_exchange_locked, too_many_pending, warranty_claim_open, warranty_expired, warranty_item_invalid, item_not_found, priority_not_changeable, priority_change_too_soon, priority_unchanged, deposit_unavailable, deposit_not_found"
+                                "description": "missing_api_key, invalid_api_key, wrong_connection_type, connection_locked, connection_disabled, account_blocked, ip_not_allowed, scope_not_granted, maintenance, not_found, method_not_allowed, rate_limited, server_error, validation_failed, idempotency_key_required, idempotency_key_reused, request_in_progress, product_not_found, package_not_found, mixed_products, order_not_found, event_not_found, package_unavailable, product_unavailable, price_changed, quantity_too_large, invalid_fields, invalid_queue, voucher_refused, insufficient_balance, order_refused, phone_verification_required, reference_reused, card_not_found, telco_unavailable, value_invalid, value_unavailable, invalid_card_format, card_already_submitted, card_exchange_locked, too_many_pending, warranty_claim_open, warranty_expired, warranty_item_invalid, item_not_found, priority_not_changeable, priority_cannot_lower, priority_change_too_soon, priority_unchanged, deposit_unavailable, deposit_not_found"
                             },
                             "message": {
                                 "type": "string"
@@ -1200,6 +1200,10 @@
                             },
                             "field_id": {
                                 "type": "integer"
+                            },
+                            "package_id": {
+                                "type": "integer",
+                                "description": "Gói gây lỗi (package_not_found, package_unavailable, mixed_products, quantity_too_large)"
                             },
                             "max": {
                                 "type": "integer"
@@ -1297,7 +1301,8 @@
                         "type": "object",
                         "required": [
                             "max_cards_per_order",
-                            "max_game_quantity"
+                            "max_game_quantity",
+                            "max_packages_per_order"
                         ],
                         "properties": {
                             "max_cards_per_order": {
@@ -1305,6 +1310,10 @@
                             },
                             "max_game_quantity": {
                                 "type": "integer"
+                            },
+                            "max_packages_per_order": {
+                                "type": "integer",
+                                "description": "Số gói khác nhau tối đa trong `items` của một đơn"
                             }
                         }
                     }
@@ -1367,6 +1376,11 @@
                     },
                     "card_type": {
                         "type": ["string", "null"]
+                    },
+                    "delivery_format": {
+                        "type": "string",
+                        "enum": ["code", "account"],
+                        "description": "\"account\": lines are delivered as logins in `accounts` (username, password, note) instead of `cards`."
                     },
                     "purchase_notice": {
                         "type": ["string", "null"]
@@ -1476,17 +1490,41 @@
             },
             "CreateOrderRequest": {
                 "type": "object",
-                "required": ["package_id"],
+                "required": [],
                 "properties": {
                     "package_id": {
                         "type": "integer",
-                        "minimum": 1
+                        "minimum": 1,
+                        "description": "Một gói (bỏ qua khi gửi `items`)"
                     },
                     "quantity": {
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 100,
-                        "default": 1
+                        "default": 1,
+                        "description": "Số lượng của `package_id`. Game tối đa `limits.max_game_quantity`, thẻ tối đa `limits.max_cards_per_order`."
+                    },
+                    "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "description": "Mua nhiều gói của **cùng một sản phẩm** trong một đơn (như giỏ hàng trên web): tối đa 5 gói khác nhau, mỗi gói một lần. Gửi `items` thì không gửi `package_id` / `quantity`.",
+                        "items": {
+                            "type": "object",
+                            "required": ["package_id"],
+                            "properties": {
+                                "package_id": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "quantity": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100,
+                                    "default": 1
+                                }
+                            }
+                        }
                     },
                     "fields": {
                         "type": "object",
@@ -1520,7 +1558,8 @@
                             }
                         }
                     }
-                }
+                },
+                "description": "Một gói: `package_id` + `quantity`. Nhiều gói của cùng một sản phẩm: `items`. Gửi một trong hai, không gửi cả hai. Cả đơn dùng chung một bộ `fields` (một tài khoản game) và một `queue`."
             },
             "OrderStatus": {
                 "type": "string",
@@ -1584,6 +1623,7 @@
                     "status",
                     "product",
                     "package",
+                    "packages",
                     "quantity",
                     "unit_price",
                     "list_price",
@@ -1634,16 +1674,42 @@
                             "name": {
                                 "type": "string"
                             }
+                        },
+                        "description": "Gói của đơn một gói; `null` khi đơn có nhiều gói (xem `packages`)."
+                    },
+                    "packages": {
+                        "type": "array",
+                        "description": "Các gói trong đơn, theo thứ tự dòng: số lượng và tổng đã trả của từng gói (sau mã giảm giá).",
+                        "items": {
+                            "type": "object",
+                            "required": ["id", "name", "quantity", "total"],
+                            "properties": {
+                                "id": {
+                                    "type": ["integer", "null"]
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "quantity": {
+                                    "type": "integer"
+                                },
+                                "total": {
+                                    "type": "integer"
+                                }
+                            }
                         }
                     },
                     "quantity": {
-                        "type": "integer"
+                        "type": "integer",
+                        "description": "Tổng số dòng (đơn vị) của đơn, cộng mọi gói."
                     },
                     "unit_price": {
-                        "type": ["integer", "null"]
+                        "type": ["integer", "null"],
+                        "description": "Đơn giá đã trả của đơn một gói; `null` khi đơn có nhiều gói (xem `items[].price`)."
                     },
                     "list_price": {
-                        "type": ["integer", "null"]
+                        "type": ["integer", "null"],
+                        "description": "Đơn giá trước giảm của đơn một gói; `null` khi đơn có nhiều gói (xem `items[].list_price`)."
                     },
                     "total": {
                         "type": "integer"
@@ -1690,6 +1756,13 @@
                             "$ref": "#/components/schemas/Card"
                         }
                     },
+                    "accounts": {
+                        "type": "array",
+                        "description": "Logins delivered (products with `delivery_format` \"account\"); empty otherwise.",
+                        "items": {
+                            "$ref": "#/components/schemas/DeliveredAccount"
+                        }
+                    },
                     "note": {
                         "type": ["string", "null"]
                     },
@@ -1714,6 +1787,9 @@
                 "type": "object",
                 "required": [
                     "id",
+                    "package",
+                    "price",
+                    "list_price",
                     "status",
                     "note",
                     "cards",
@@ -1723,6 +1799,26 @@
                 "properties": {
                     "id": {
                         "type": "integer"
+                    },
+                    "package": {
+                        "type": "object",
+                        "required": ["id", "name"],
+                        "properties": {
+                            "id": {
+                                "type": ["integer", "null"]
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "price": {
+                        "type": "integer",
+                        "description": "Số đã trả cho dòng này (sau mã giảm giá, gồm phí ưu tiên Sò)"
+                    },
+                    "list_price": {
+                        "type": "integer",
+                        "description": "Giá dòng trước mã giảm giá"
                     },
                     "status": {
                         "$ref": "#/components/schemas/OrderStatus"
@@ -1734,6 +1830,13 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Card"
+                        }
+                    },
+                    "accounts": {
+                        "type": "array",
+                        "description": "Logins delivered (products with `delivery_format` \"account\"); empty otherwise.",
+                        "items": {
+                            "$ref": "#/components/schemas/DeliveredAccount"
                         }
                     },
                     "queue": {
@@ -1810,6 +1913,22 @@
                     },
                     "code": {
                         "type": "string"
+                    }
+                }
+            },
+            "DeliveredAccount": {
+                "type": "object",
+                "required": ["username", "password", "note"],
+                "properties": {
+                    "username": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string"
+                    },
+                    "note": {
+                        "type": ["string", "null"],
+                        "description": "2FA code, how long the login lasts…"
                     }
                 }
             },
@@ -2343,7 +2462,7 @@
             },
             "CheckVoucherRequest": {
                 "type": "object",
-                "required": ["package_id", "voucher_code"],
+                "required": ["voucher_code"],
                 "properties": {
                     "package_id": {
                         "type": "integer",
@@ -2355,11 +2474,34 @@
                         "maximum": 100,
                         "default": 1
                     },
+                    "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "description": "Mua nhiều gói của **cùng một sản phẩm** trong một đơn (như giỏ hàng trên web): tối đa 5 gói khác nhau, mỗi gói một lần. Gửi `items` thì không gửi `package_id` / `quantity`.",
+                        "items": {
+                            "type": "object",
+                            "required": ["package_id"],
+                            "properties": {
+                                "package_id": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "quantity": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100,
+                                    "default": 1
+                                }
+                            }
+                        }
+                    },
                     "voucher_code": {
                         "type": "string",
                         "maxLength": 40
                     }
-                }
+                },
+                "description": "Gói như lúc đặt đơn: `package_id` + `quantity`, hoặc `items`."
             },
             "VoucherCheckResponse": {
                 "type": "object",

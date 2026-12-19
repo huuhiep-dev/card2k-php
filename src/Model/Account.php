@@ -15,7 +15,7 @@ namespace Card2K\Model;
  * @property-read string|null $rank
  * @property-read string $exchange_rank Rank đổi thẻ
  * @property-read list<string> $scopes
- * @property-read array{max_cards_per_order: int, max_game_quantity: int} $limits
+ * @property-read array{max_cards_per_order: int, max_game_quantity: int, max_packages_per_order: int} $limits
  */
 final class Account extends Model
 {

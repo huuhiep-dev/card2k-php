@@ -15,6 +15,7 @@ namespace Card2K\Model;
  * @property-read string $slug
  * @property-read string|null $image_url
  * @property-read string|null $card_type
+ * @property-read string|null $delivery_format "account": lines are delivered as logins in `accounts` (username, password, note) instead of `cards`.
  * @property-read string|null $purchase_notice
  * @property-read list<ProductField> $fields
  * @property-read list<Package> $packages
