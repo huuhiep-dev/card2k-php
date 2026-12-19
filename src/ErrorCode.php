@@ -69,6 +69,19 @@ final class ErrorCode
 
     public const ORDER_REFUSED = 'order_refused';
 
+    // Robux Topup (xác minh đăng nhập Roblox)
+    /** Dòng không chờ xác minh (xem `OrderItem::$roblox_login`). */
+    public const LOGIN_NOT_WAITING = 'login_not_waiting';
+
+    /** Roblox từ chối câu trả lời (mã sai…) hoặc bước vừa đổi: đọc lại đơn. */
+    public const LOGIN_ANSWER_REFUSED = 'login_answer_refused';
+
+    /** Khách sai mật khẩu Roblox nhiều lần trong 24 giờ: đặt lại sau `retry_at`. */
+    public const ROBLOX_WRONG_PASSWORDS = 'roblox_wrong_passwords';
+
+    /** Số gói Robux Topup chưa xong cộng gói mới vượt `max`. */
+    public const ROBLOX_ORDERS_IN_FLIGHT = 'roblox_orders_in_flight';
+
     // Phí ưu tiên Sò hàng chờ
     public const PRIORITY_NOT_CHANGEABLE = 'priority_not_changeable';
 

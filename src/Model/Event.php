@@ -32,7 +32,7 @@ final class Event extends Model
         }
 
         return match ($raw['event'] ?? null) {
-            'order.updated' => Order::class,
+            'order.updated', 'order.action_required' => Order::class,
             'card_exchange.updated' => CardExchange::class,
             'deposit.completed' => Deposit::class,
             default => null,

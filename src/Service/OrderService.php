@@ -92,4 +92,26 @@ final class OrderService extends Service
 
         return QueuePriorityResult::from($this->data($this->transport->send('PATCH', $path, body: $params)));
     }
+
+    /**
+     * Robux Topup: gửi câu trả lời của khách cho bước Roblox đang hỏi (`OrderItem::$roblox_login`).
+     * `POST /orders/{code}/items/{item}/roblox-login`
+     *
+     * Trả về đơn với bước tiếp theo (`roblox_login` = `null` khi không còn hỏi gì).
+     *
+     * @param  int  $itemId  `OrderItem::$id`
+     * @param  string  $action  Một trong `roblox_login['actions']`: `submit_code`, `resend_code`, `switch_method`,
+     *                          `use_email_instead`, `submit_email`, `cancel_login`, `select_games`, `resend_approval`, `relink`.
+     * @param  string|list<string>|null  $value  Mã 6 số, email, cách xác minh, mảng id game, hoặc mật khẩu (`relink`).
+     *
+     * @throws \Card2K\Exception\ConflictException `login_not_waiting`
+     * @throws \Card2K\Exception\ValidationException `login_answer_refused`, `validation_failed`
+     */
+    public function answerRobloxLogin(string $code, int $itemId, string $action, string|array|null $value = null): Order
+    {
+        $path = '/orders/'.self::segment($code).'/items/'.self::segment($itemId).'/roblox-login';
+        $body = $value === null ? ['action' => $action] : ['action' => $action, 'value' => $value];
+
+        return Order::from($this->data($this->transport->send('POST', $path, body: $body)));
+    }
 }
