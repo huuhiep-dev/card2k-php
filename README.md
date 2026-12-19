@@ -240,6 +240,22 @@ foreach ($order->cards as $card) { // thẻ cào giao ngay
 
 Đơn nạp game thường `pending` rồi mới `completed` (hoặc `refunded` kèm `note`): nhận qua [webhook](#webhook) hoặc tra lại bằng `orders->get()`.
 
+Nhiều gói của **cùng một game** trong một đơn (như giỏ hàng trên web, tối đa 5 gói): dùng `items` thay cho `package_id`. Trừ tiền một lần; mỗi dòng có giá và trạng thái riêng.
+
+```php
+$order = $card2k->orders->create([
+    'items' => [
+        ['package_id' => 216, 'quantity' => 2],
+        ['package_id' => 217],
+    ],
+    'fields' => [7 => '123456789'], // một tài khoản cho cả đơn
+], 'DON-1003');
+
+foreach ($order->packages as $package) { // đơn nhiều gói: $order->package là null
+    echo $package['name'], ' x', $package['quantity'], ' = ', $package['total'], PHP_EOL;
+}
+```
+
 Sò Garena hàng chờ thì thêm `queue`, đổi phí ưu tiên được sau khi đặt; kiểm tra mã giảm giá trước khi đặt:
 
 ```php

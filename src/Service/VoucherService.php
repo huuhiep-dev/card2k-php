@@ -12,9 +12,9 @@ use Card2K\Model\VoucherCheck;
 final class VoucherService extends Service
 {
     /**
-     * Xem mã giảm bao nhiêu cho một gói, trước khi đặt đơn. `POST /vouchers/check` (quyền `orders`)
+     * Xem mã giảm bao nhiêu cho một gói (hoặc các gói của `items`), trước khi đặt đơn. `POST /vouchers/check` (quyền `orders`)
      *
-     * @param  array{package_id: int, quantity?: int, voucher_code: string}  $params
+     * @param  array{package_id?: int, quantity?: int, items?: list<array{package_id: int, quantity?: int}>, voucher_code: string}  $params
      *
      * @throws \Card2K\Exception\ValidationException `voucher_refused`
      */

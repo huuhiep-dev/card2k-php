@@ -13,15 +13,17 @@ namespace Card2K\Model;
  * @property-read string|null $reference Idempotency-Key lúc đặt
  * @property-read string $status
  * @property-read array{id: int, name: string, type: string}|null $product
- * @property-read array{id: int|null, name: string}|null $package
- * @property-read int $quantity
- * @property-read int|null $unit_price
- * @property-read int|null $list_price
+ * @property-read array{id: int|null, name: string}|null $package Gói của đơn một gói; `null` khi đơn có nhiều gói (xem `packages`).
+ * @property-read list<array{id: int|null, name: string, quantity: int, total: int}> $packages Các gói trong đơn, theo thứ tự dòng: số lượng và tổng đã trả của từng gói (sau mã giảm giá).
+ * @property-read int $quantity Tổng số dòng (đơn vị) của đơn, cộng mọi gói.
+ * @property-read int|null $unit_price Đơn giá đã trả của đơn một gói; `null` khi đơn có nhiều gói (xem `items[].price`).
+ * @property-read int|null $list_price Đơn giá trước giảm của đơn một gói; `null` khi đơn có nhiều gói (xem `items[].list_price`).
  * @property-read int $total
  * @property-read array{code: string, discount: int}|null $voucher
  * @property-read list<array{id: int|null, label: string, value: string}> $fields
  * @property-read list<OrderItem> $items
  * @property-read list<Card> $cards
+ * @property-read list<array{username: string, password: string, note: string|null}> $accounts Logins delivered (products with `delivery_format` "account"); empty otherwise.
  * @property-read string|null $note
  * @property-read string|null $delivery
  * @property-read string $created_at

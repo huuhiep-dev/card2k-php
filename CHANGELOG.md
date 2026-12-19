@@ -4,6 +4,9 @@ Theo [Semantic Versioning](https://semver.org/lang/vi/). Trước 1.0.0, bản M
 
 ## [Chưa phát hành]
 
+- Đặt đơn **nhiều gói** của cùng một sản phẩm: `orders->create(['items' => [['package_id' => 216, 'quantity' => 2], ['package_id' => 217]], 'fields' => …])`; `vouchers->check()` cũng nhận `items`. Mã lỗi mới `ErrorCode::MIXED_PRODUCTS`.
+- Model: `Order::$packages`, `OrderItem::$package`, `$price`, `$list_price`, `Account::$limits['max_packages_per_order']`; đơn nhiều gói có `$package`, `$unit_price`, `$list_price` là `null`. Cập nhật luôn `Order::$accounts`, `OrderItem::$accounts`, `Product::$delivery_format` (hàng giao dạng tài khoản) đã có trên shop.
+
 ## 0.3.1 (2026-11-26)
 
 - **Sửa**: dự án PHP chưa có thư viện HTTP mà cài SDK theo README thì `new Card2K\Client()` báo lỗi "No PSR-18 clients found". Guzzle giờ là thư viện bắt buộc, cài kèm tự động; bỏ `php-http/discovery`. Truyền `http_client` của riêng bạn vẫn dùng được.

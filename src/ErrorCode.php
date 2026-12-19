@@ -62,6 +62,9 @@ final class ErrorCode
 
     public const PACKAGE_UNAVAILABLE = 'package_unavailable';
 
+    /** `items` có gói của sản phẩm khác: mỗi đơn chỉ một sản phẩm. */
+    public const MIXED_PRODUCTS = 'mixed_products';
+
     public const PRICE_CHANGED = 'price_changed';
 
     public const ORDER_REFUSED = 'order_refused';

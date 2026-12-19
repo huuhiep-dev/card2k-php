@@ -21,7 +21,11 @@ final class OrderService extends Service
      * mã với cùng nội dung chỉ trả lại đơn cũ, không trừ tiền lần nữa. Bỏ trống thì SDK tự tạo
      * (lấy lại bằng `$order->reference`, hoặc `NetworkException::getIdempotencyKey()` khi lỗi mạng).
      *
-     * @param  array{package_id: int, quantity?: int, fields?: array<int|string, string>, voucher_code?: string, queue?: array{account?: string, priority_percent?: int, top?: bool}}  $params
+     * Mua nhiều gói của cùng một sản phẩm trong một đơn (như giỏ hàng trên web): truyền `items`
+     * thay cho `package_id` / `quantity`, tối đa `limits['max_packages_per_order']` gói khác nhau.
+     * Cả đơn dùng chung `fields` và `queue`; gói khác sản phẩm bị từ chối (`ErrorCode::MIXED_PRODUCTS`).
+     *
+     * @param  array{package_id?: int, quantity?: int, items?: list<array{package_id: int, quantity?: int}>, fields?: array<int|string, string>, voucher_code?: string, queue?: array{account?: string, priority_percent?: int, top?: bool}}  $params
      *   `fields`: `[id ô => giá trị]` (xem `Product::$fields`)
      *
      * @throws \Card2K\Exception\InsufficientBalanceException
