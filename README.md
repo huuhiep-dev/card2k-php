@@ -571,6 +571,7 @@ Danh sách mã đầy đủ: `Card2K\ErrorCode`. Shop có thể thêm mã mới,
 
 - SDK tự thử lại tối đa 2 lần (`max_retries`) khi không kết nối được, khi bị 429, 500, 502, 503, 504, hoặc 409 `request_in_progress`. Chờ theo `Retry-After`, không có thì 0,5 – 1 – 2 giây; `Retry-After` quá 20 giây (`max_retry_delay`) thì ném lỗi luôn.
 - Lần thử lại gửi **cùng** Idempotency-Key (đặt đơn, chuyển ví) hoặc `reference` (đổi thẻ), nên shop chỉ làm một lần.
+- Idempotency-Key của đơn được shop nhớ mãi, theo từng kết nối API, và **không phân biệt chữ hoa, chữ thường** (`DON-1` và `don-1` là một key). Hết thời gian chờ hay lỗi mạng thì gửi lại cùng key: nhận đơn đã có hoặc đơn được tạo lần này, không bao giờ hai đơn.
 - Không truyền mã thì SDK tự tạo mã ngẫu nhiên: vẫn an toàn khi SDK tự thử lại, nhưng nếu tiến trình của bạn chết giữa chừng thì không có mã để tra lại. Nên truyền mã của bạn (ví dụ id đơn trong database).
 
 ## Cấu hình

@@ -11,7 +11,7 @@ namespace Card2K\Model;
  *
  * @property-read string $code
  * @property-read string|null $reference Idempotency-Key lúc đặt
- * @property-read string $status
+ * @property-read string $status Tính theo dòng: mọi dòng `completed` → `completed` (kể cả dòng giao thiếu có `refunded_amount`); mọi dòng `refunded` → `refunded`; có cả hai → `partial`; còn dòng chưa xong → `processing` / `pending`. Muốn biết có tiền hoàn, đọc `refunded_amount`.
  * @property-read array{id: int, name: string, type: string}|null $product
  * @property-read array{id: int|null, name: string}|null $package Gói của đơn một gói; `null` khi đơn có nhiều gói (xem `packages`).
  * @property-read list<array{id: int|null, name: string, quantity: int, total: int}> $packages Các gói trong đơn, theo thứ tự dòng: số lượng và tổng đã trả của từng gói (sau mã giảm giá).

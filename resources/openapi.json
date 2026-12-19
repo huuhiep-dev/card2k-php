@@ -2,8 +2,8 @@
     "openapi": "3.1.0",
     "info": {
         "title": "API v3",
-        "version": "3.4.0",
-        "description": "REST API v3 của shop cho đối tác: tài khoản, sản phẩm (nạp game, thẻ cào, Sò Garena hàng chờ), đặt đơn và tra đơn, đổi thẻ cào, ví (nạp tiền, chuyển ví, lịch sử giao dịch), bảo hành, đổi phí ưu tiên Sò, kiểm tra mã giảm giá, sự kiện webhook.\n\n- Xác thực: header `Authorization: Bearer <api_key>` (kết nối loại API v3).\n- Tiền: số nguyên VND. Thời gian: ISO 8601.\n- Lỗi: mã HTTP thật và `{ \"error\": { \"code\", \"message\", … } }`. Xử lý theo `code`, không theo `message`.\n- Mỗi phản hồi có header `X-Request-Id`.\n- Tương thích: trong v3 chỉ **thêm** field, endpoint, mã lỗi; không đổi hay bỏ thứ đã có. Code của bạn nên bỏ qua field lạ."
+        "version": "3.4.1",
+        "description": "REST API v3 của shop cho đối tác: tài khoản, sản phẩm (nạp game, thẻ cào, Sò Garena hàng chờ), đặt đơn và tra đơn, đổi thẻ cào, ví (nạp tiền, chuyển ví, lịch sử giao dịch), bảo hành, đổi phí ưu tiên Sò, kiểm tra mã giảm giá, sự kiện webhook.\n\n- Xác thực: header `Authorization: Bearer <api_key>` (kết nối loại API v3).\n- Tiền: số nguyên VND. Thời gian: ISO 8601.\n- Lỗi: mã HTTP thật và `{ \"error\": { \"code\", \"message\", … } }`. Xử lý theo `code`, không theo `message`.\n- Mỗi phản hồi có header `X-Request-Id`.\n- Giới hạn lượt gọi: đếm theo tài khoản, mỗi endpoint một bộ đếm (mặc định ghi 300 lần/phút, đọc 60 lần/phút; shop có thể đổi, xem header `X-RateLimit-Limit` / `X-RateLimit-Remaining`). Vượt → 429 `rate_limited` kèm header `Retry-After` (số giây chờ).\n- Tương thích: trong v3 chỉ **thêm** field, endpoint, mã lỗi; không đổi hay bỏ thứ đã có. Code của bạn nên bỏ qua field lạ."
     },
     "servers": [
         {
@@ -67,7 +67,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     },
                     "503": {
                         "$ref": "#/components/responses/Error"
@@ -109,7 +109,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -147,7 +147,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -171,7 +171,7 @@
                         "name": "reference",
                         "in": "query",
                         "required": false,
-                        "description": "Idempotency-Key lúc đặt đơn",
+                        "description": "Idempotency-Key lúc đặt đơn: khớp nguyên chuỗi, không phân biệt chữ hoa, chữ thường",
                         "schema": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_\\-.:]{1,64}$"
@@ -226,7 +226,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             },
@@ -234,7 +234,7 @@
                 "operationId": "createOrder",
                 "tags": ["Đơn hàng"],
                 "summary": "Đặt đơn (trừ Ví mua hàng)",
-                "description": "Cần quyền `orders`. Cùng `Idempotency-Key` và cùng nội dung → HTTP 200 với đơn cũ, không trừ tiền lần nữa; cùng key, nội dung khác → 422 `idempotency_key_reused`. Nhiều gói của cùng một sản phẩm trong một đơn: gửi `items` [{`package_id`, `quantity`}] (tối đa 5 gói); gói khác sản phẩm → 422 `mixed_products`. Key được tra **trước** mọi kiểm tra số dư, hàng, gói: đơn đã tạo luôn được trả lại (200), không bao giờ 402/422 nghiệp vụ; đơn đầu đang tạo dở → 409 `request_in_progress`. Xác thực, giới hạn lượt và sai dạng body (400 / 422 `validation_failed`) xảy ra trước bước này. Robux Topup (`login_verification`): mỗi kết nối tạm ngừng nhận khi khách sai mật khẩu Roblox nhiều lần trong 24 giờ (422 `roblox_wrong_passwords`, `retry_at`) hoặc số gói chưa xong cộng `quantity` đơn mới vượt `max` (422 `roblox_orders_in_flight`). Tính theo gói: mỗi gói là một lần đăng nhập Roblox.",
+                "description": "Cần quyền `orders`. Cùng `Idempotency-Key` và cùng nội dung → HTTP 200 với đơn cũ, không trừ tiền lần nữa; cùng key, nội dung khác → 422 `idempotency_key_reused`. Nhiều gói của cùng một sản phẩm trong một đơn: gửi `items` [{`package_id`, `quantity`}] (tối đa 5 gói); gói khác sản phẩm → 422 `mixed_products`. Key được tra **trước** mọi kiểm tra số dư, hàng, gói: đơn đã tạo luôn được trả lại (200), không bao giờ 402/422 nghiệp vụ; đơn đầu đang tạo dở → 409 `request_in_progress` (tối đa 120 giây). Key được nhớ mãi, theo từng kết nối (kết nối tạo mới không thấy đơn và key của kết nối đã xóa), không phân biệt chữ hoa, chữ thường; request bị từ chối không tạo đơn nên không giữ key. Đơn tạo ngay trong request, không qua hàng đợi (trừ tiền và tạo đơn trong một giao dịch): lỗi 500 của shop thì không có đơn; hết thời gian chờ hoặc 502/504 trên đường truyền thì request có thể vẫn tạo đơn, gửi lại cùng key để nhận đơn. Cùng key không bao giờ ra hai đơn. Xác thực, giới hạn lượt và sai dạng body (400 / 422 `validation_failed`) xảy ra trước bước này. Robux Topup (`login_verification`): mỗi kết nối tạm ngừng nhận khi khách sai mật khẩu Roblox nhiều lần trong 24 giờ (422 `roblox_wrong_passwords`, `retry_at`) hoặc số gói chưa xong cộng `quantity` đơn mới vượt `max` (422 `roblox_orders_in_flight`). Tính theo gói: mỗi gói là một lần đăng nhập Roblox.",
                 "parameters": [
                     {
                         "name": "Idempotency-Key",
@@ -243,7 +243,8 @@
                         "schema": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_\\-.:]{1,64}$"
-                        }
+                        },
+                        "description": "Mã đơn bên bạn, mỗi đơn một key; được nhớ mãi theo từng kết nối, không phân biệt chữ hoa, chữ thường."
                     }
                 ],
                 "requestBody": {
@@ -296,7 +297,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -334,7 +335,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -388,7 +389,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -473,7 +474,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -498,7 +499,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -584,7 +585,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             },
@@ -637,7 +638,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     },
                     "503": {
                         "$ref": "#/components/responses/Error"
@@ -678,7 +679,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -736,7 +737,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -803,7 +804,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -870,7 +871,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -915,7 +916,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -954,7 +955,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     },
                     "503": {
                         "$ref": "#/components/responses/Error"
@@ -995,7 +996,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -1067,7 +1068,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -1134,7 +1135,7 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
-                        "$ref": "#/components/responses/Error"
+                        "$ref": "#/components/responses/RateLimited"
                     }
                 }
             }
@@ -1251,6 +1252,42 @@
         "responses": {
             "Error": {
                 "description": "Lỗi: xem `error.code`",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "RateLimited": {
+                "description": "Gọi quá nhiều lần (`rate_limited`): chờ theo `Retry-After` rồi gửi lại",
+                "headers": {
+                    "Retry-After": {
+                        "description": "Số giây chờ trước khi gửi lại",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    "X-RateLimit-Limit": {
+                        "description": "Số lần được gọi mỗi phút của endpoint",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    "X-RateLimit-Remaining": {
+                        "description": "Số lần còn lại trong phút này",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    "X-RateLimit-Reset": {
+                        "description": "Thời điểm (Unix) bộ đếm mở lại",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                },
                 "content": {
                     "application/json": {
                         "schema": {
@@ -1750,7 +1787,8 @@
                         "description": "Idempotency-Key lúc đặt"
                     },
                     "status": {
-                        "$ref": "#/components/schemas/OrderStatus"
+                        "$ref": "#/components/schemas/OrderStatus",
+                        "description": "Tính theo dòng: mọi dòng `completed` → `completed` (kể cả dòng giao thiếu có `refunded_amount`); mọi dòng `refunded` → `refunded`; có cả hai → `partial`; còn dòng chưa xong → `processing` / `pending`. Muốn biết có tiền hoàn, đọc `refunded_amount`."
                     },
                     "product": {
                         "type": ["object", "null"],
@@ -1935,7 +1973,7 @@
                     },
                     "refunded_amount": {
                         "type": "integer",
-                        "description": "Tiền đã hoàn cho dòng: cả `price` khi `refunded`; một phần khi dòng `completed` nhưng giao thiếu (lý do ở `note`; Sò hàng chờ: bằng `queue.refunded`); 0 khi không hoàn."
+                        "description": "Tiền đã hoàn cho dòng (cộng vào ví cùng lúc dòng đổi trạng thái): cả `price` khi `refunded`; một phần khi dòng `completed` nhưng giao thiếu (lý do ở `note`; Sò hàng chờ đóng khi chưa đủ: bằng `queue.refunded`; Robux chỉ nạp được một phần); 0 khi không hoàn."
                     },
                     "note": {
                         "type": ["string", "null"]
