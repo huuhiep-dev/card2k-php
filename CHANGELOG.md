@@ -4,6 +4,8 @@ Theo [Semantic Versioning](https://semver.org/lang/vi/). Trước 1.0.0, bản M
 
 ## [Chưa phát hành]
 
+## 0.4.0 (2026-12-19)
+
 - Đặt đơn **nhiều gói** của cùng một sản phẩm: `orders->create(['items' => [['package_id' => 216, 'quantity' => 2], ['package_id' => 217]], 'fields' => …])`; `vouchers->check()` cũng nhận `items`. Mã lỗi mới `ErrorCode::MIXED_PRODUCTS`.
 - Model: `Order::$packages`, `OrderItem::$package`, `$price`, `$list_price`, `Account::$limits['max_packages_per_order']`; đơn nhiều gói có `$package`, `$unit_price`, `$list_price` là `null`. Cập nhật luôn `Order::$accounts`, `OrderItem::$accounts`, `Product::$delivery_format` (hàng giao dạng tài khoản) đã có trên shop.
 
