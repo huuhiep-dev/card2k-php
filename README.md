@@ -25,6 +25,7 @@ $order = $card2k->orders->create(['package_id' => 216, 'fields' => [7 => '123456
   - [Tài khoản](#tài-khoản)
   - [Sản phẩm và đặt đơn](#sản-phẩm-và-đặt-đơn)
   - [Tra đơn](#tra-đơn)
+  - [Robux Topup (xác minh đăng nhập Roblox)](#robux-topup-xác-minh-đăng-nhập-roblox)
   - [Đổi thẻ cào](#đổi-thẻ-cào)
   - [Ví và nạp tiền](#ví-và-nạp-tiền)
   - [Bảo hành](#bảo-hành)
@@ -124,6 +125,7 @@ SDK kiểm chữ ký (sai thì trả 400), bỏ qua `event_id` đã xử lý, r�
 | Event | Khi nào |
 |---|---|
 | `Card2K\Laravel\Events\OrderUpdated` (`$order`, `$event`) | Đơn đổi trạng thái |
+| `Card2K\Laravel\Events\OrderActionRequired` (`$order`, `$event`) | Robux Topup: Roblox hỏi khách xác minh (xem [Robux Topup](#robux-topup-xác-minh-đăng-nhập-roblox)) |
 | `Card2K\Laravel\Events\CardExchangeUpdated` (`$card`, `$event`) | Thẻ có kết quả |
 | `Card2K\Laravel\Events\DepositCompleted` (`$deposit`, `$event`) | Tiền nạp đã tới |
 | `Card2K\Laravel\Events\WebhookReceived` (`$event`) | Mọi webhook, kể cả `webhook.test` |
@@ -296,6 +298,43 @@ foreach ($order->items as $item) {
     }
 }
 ```
+
+### Robux Topup (xác minh đăng nhập Roblox)
+
+Sản phẩm có `login_verification` = `true` (chỉ hiện khi shop mở bán cho kết nối của bạn) nạp bằng tên đăng nhập + mật khẩu Roblox của khách, gửi trong `fields`. Roblox có thể hỏi khách xác minh (mã 2FA, mã email, email, chọn game đã chơi, duyệt trên thiết bị). Khi đó shop gửi webhook `order.action_required`, và dòng đó có `roblox_login`. Bạn hỏi khách **trên trang của bạn** rồi gửi câu trả lời:
+
+```php
+use Card2K\ErrorCode;
+use Card2K\Exception\ApiException;
+
+foreach ($order->items as $item) {
+    $login = $item->roblox_login; // null: không hỏi gì
+    if ($login === null) {
+        continue;
+    }
+
+    // $login['step']: 2fa | email_code | email | sq | approve | partial
+    // $login['actions']: các action được gửi; $login['prompt']: masked_email, games, methods…; $login['expires_at']
+    try {
+        $order = $card2k->orders->answerRobloxLogin($order->code, $item->id, 'submit_code', $codeKhachNhap);
+    } catch (ApiException $e) {
+        if ($e->getErrorCode() === ErrorCode::LOGIN_ANSWER_REFUSED) {
+            // Mã sai hoặc bước vừa đổi: đọc lại đơn rồi hỏi khách lại
+        }
+    }
+}
+```
+
+| `step` | Hỏi khách | `action` + `value` |
+|---|---|---|
+| `2fa` | Mã 6 số trong ứng dụng xác thực | `submit_code` + mã; `resend_code`; `switch_method` + một trong `prompt['methods']` |
+| `email_code` | Mã 6 số Roblox gửi tới `prompt['masked_email']` | `submit_code` + mã; `resend_code`; `use_email_instead` |
+| `email` | Email của tài khoản Roblox | `submit_email` + email; `cancel_login` |
+| `sq` | Chọn `prompt['pick']` game đã chơi trong `prompt['games']` | `select_games` + mảng `id` |
+| `approve` | Bấm duyệt trên thiết bị đang đăng nhập Roblox | `resend_approval`; `switch_method` + cách khác |
+| `partial` | Đã nạp một phần, nhập lại mật khẩu để nạp nốt | `relink` + mật khẩu |
+
+Trả lời trước `expires_at`, quá hạn thì dòng được hoàn tiền. Kết quả là đơn với bước tiếp theo. Không đặt webhook thì tra đơn vài giây một lần khi đơn đang `processing`. Kết nối tạm ngừng nhận Robux Topup khi khách sai mật khẩu nhiều lần trong 24 giờ (`ErrorCode::ROBLOX_WRONG_PASSWORDS`, kèm `retry_at`) hoặc số gói chưa xong cộng gói mới vượt giới hạn (`ErrorCode::ROBLOX_ORDERS_IN_FLIGHT`, tính theo gói: mỗi gói là một lần đăng nhập): kiểm kỹ tên đăng nhập và mật khẩu trước khi gửi.
 
 ### Đổi thẻ cào
 

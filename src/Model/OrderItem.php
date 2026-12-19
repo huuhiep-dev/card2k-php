@@ -20,6 +20,7 @@ namespace Card2K\Model;
  * @property-read list<array{username: string, password: string, note: string|null}> $accounts Logins delivered (products with `delivery_format` "account"); empty otherwise.
  * @property-read array{account: string, so_target: int, so_received: int, priority_percent: int, priority_fee: int, status: string, message: string|null, position: int|null, refunded: int}|null $queue
  * @property-read array{days: int, ends_at: string|null, lifetime: bool, active: bool}|null $warranty
+ * @property-read array{step: string, actions: list<string>, prompt: array<string, mixed>, expires_at: string|null}|null $roblox_login
  */
 final class OrderItem extends Model
 {

@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "API v3",
-        "version": "3.3.0",
+        "version": "3.4.0",
         "description": "REST API v3 của shop cho đối tác: tài khoản, sản phẩm (nạp game, thẻ cào, Sò Garena hàng chờ), đặt đơn và tra đơn, đổi thẻ cào, ví (nạp tiền, chuyển ví, lịch sử giao dịch), bảo hành, đổi phí ưu tiên Sò, kiểm tra mã giảm giá, sự kiện webhook.\n\n- Xác thực: header `Authorization: Bearer <api_key>` (kết nối loại API v3).\n- Tiền: số nguyên VND. Thời gian: ISO 8601.\n- Lỗi: mã HTTP thật và `{ \"error\": { \"code\", \"message\", … } }`. Xử lý theo `code`, không theo `message`.\n- Mỗi phản hồi có header `X-Request-Id`.\n- Tương thích: trong v3 chỉ **thêm** field, endpoint, mã lỗi; không đổi hay bỏ thứ đã có. Code của bạn nên bỏ qua field lạ."
     },
     "servers": [
@@ -234,7 +234,7 @@
                 "operationId": "createOrder",
                 "tags": ["Đơn hàng"],
                 "summary": "Đặt đơn (trừ Ví mua hàng)",
-                "description": "Cần quyền `orders`. Cùng `Idempotency-Key` và cùng nội dung → HTTP 200 với đơn cũ, không trừ tiền lần nữa; cùng key, nội dung khác → 422 `idempotency_key_reused`. Nhiều gói của cùng một sản phẩm trong một đơn: gửi `items` [{`package_id`, `quantity`}] (tối đa 5 gói); gói khác sản phẩm → 422 `mixed_products`. Key được tra **trước** mọi kiểm tra số dư, hàng, gói: đơn đã tạo luôn được trả lại (200), không bao giờ 402/422 nghiệp vụ; đơn đầu đang tạo dở → 409 `request_in_progress`. Xác thực, giới hạn lượt và sai dạng body (400 / 422 `validation_failed`) xảy ra trước bước này.",
+                "description": "Cần quyền `orders`. Cùng `Idempotency-Key` và cùng nội dung → HTTP 200 với đơn cũ, không trừ tiền lần nữa; cùng key, nội dung khác → 422 `idempotency_key_reused`. Nhiều gói của cùng một sản phẩm trong một đơn: gửi `items` [{`package_id`, `quantity`}] (tối đa 5 gói); gói khác sản phẩm → 422 `mixed_products`. Key được tra **trước** mọi kiểm tra số dư, hàng, gói: đơn đã tạo luôn được trả lại (200), không bao giờ 402/422 nghiệp vụ; đơn đầu đang tạo dở → 409 `request_in_progress`. Xác thực, giới hạn lượt và sai dạng body (400 / 422 `validation_failed`) xảy ra trước bước này. Robux Topup (`login_verification`): mỗi kết nối tạm ngừng nhận khi khách sai mật khẩu Roblox nhiều lần trong 24 giờ (422 `roblox_wrong_passwords`, `retry_at`) hoặc số gói chưa xong cộng `quantity` đơn mới vượt `max` (422 `roblox_orders_in_flight`). Tính theo gói: mỗi gói là một lần đăng nhập Roblox.",
                 "parameters": [
                     {
                         "name": "Idempotency-Key",
@@ -1071,6 +1071,73 @@
                     }
                 }
             }
+        },
+        "/orders/{code}/items/{item}/roblox-login": {
+            "post": {
+                "operationId": "answerRobloxLogin",
+                "tags": ["Đơn hàng"],
+                "summary": "Gửi câu trả lời xác minh đăng nhập Roblox của khách (Robux Topup)",
+                "description": "Cần quyền `orders`. Khi Roblox hỏi (webhook `order.action_required`, hoặc `items[].roblox_login` khác `null`), hỏi khách **trên trang của bạn** rồi gửi câu trả lời ở đây; shop chuyển tiếp và trả về đơn với bước tiếp theo (`roblox_login` = `null` khi không còn hỏi gì). Mã, email, mật khẩu chỉ được chuyển đi, không lưu. 409 `login_not_waiting`: dòng không chờ xác minh. 422 `login_answer_refused`: Roblox từ chối hoặc bước vừa đổi (đọc lại đơn).",
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "items[].id của đơn"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AnswerRobloxLoginRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Đã gửi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
         }
     },
     "webhooks": {
@@ -1078,6 +1145,26 @@
             "post": {
                 "summary": "Một đơn của kết nối đổi trạng thái",
                 "description": "Headers: `X-Webhook-Event`, `X-Webhook-Id`, `X-Webhook-Timestamp`, `X-Signature` = `sha256=` + HMAC-SHA256(body, api_key), `X-Signature-V2` = `sha256=` + HMAC-SHA256(timestamp + \".\" + body, api_key). Trả 2xx trong 15 giây.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderWebhook"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Đã nhận"
+                    }
+                }
+            }
+        },
+        "order.action_required": {
+            "post": {
+                "summary": "Roblox hỏi khách xác minh đăng nhập (Robux Topup)",
+                "description": "Cùng header và chữ ký như `order.updated`. `data` là đơn; dòng cần trả lời có `roblox_login` khác `null`. Hỏi khách rồi gửi `POST /orders/{code}/items/{item}/roblox-login` trước `expires_at`.",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -1184,7 +1271,7 @@
                         "properties": {
                             "code": {
                                 "type": "string",
-                                "description": "missing_api_key, invalid_api_key, wrong_connection_type, connection_locked, connection_disabled, account_blocked, ip_not_allowed, scope_not_granted, maintenance, not_found, method_not_allowed, rate_limited, server_error, validation_failed, idempotency_key_required, idempotency_key_reused, request_in_progress, product_not_found, package_not_found, mixed_products, order_not_found, event_not_found, package_unavailable, product_unavailable, price_changed, quantity_too_large, invalid_fields, invalid_queue, voucher_refused, insufficient_balance, order_refused, phone_verification_required, reference_reused, card_not_found, telco_unavailable, value_invalid, value_unavailable, invalid_card_format, card_already_submitted, card_exchange_locked, too_many_pending, warranty_claim_open, warranty_expired, warranty_item_invalid, item_not_found, priority_not_changeable, priority_cannot_lower, priority_change_too_soon, priority_unchanged, deposit_unavailable, deposit_not_found"
+                                "description": "missing_api_key, invalid_api_key, wrong_connection_type, connection_locked, connection_disabled, account_blocked, ip_not_allowed, scope_not_granted, maintenance, not_found, method_not_allowed, rate_limited, server_error, validation_failed, idempotency_key_required, idempotency_key_reused, request_in_progress, product_not_found, package_not_found, mixed_products, order_not_found, event_not_found, package_unavailable, product_unavailable, price_changed, quantity_too_large, invalid_fields, invalid_queue, voucher_refused, insufficient_balance, order_refused, phone_verification_required, reference_reused, card_not_found, telco_unavailable, value_invalid, value_unavailable, invalid_card_format, card_already_submitted, card_exchange_locked, too_many_pending, warranty_claim_open, warranty_expired, warranty_item_invalid, item_not_found, priority_not_changeable, priority_cannot_lower, priority_change_too_soon, priority_unchanged, deposit_unavailable, deposit_not_found, login_not_waiting, login_answer_refused, roblox_wrong_passwords, roblox_orders_in_flight"
                             },
                             "message": {
                                 "type": "string"
@@ -1239,6 +1326,15 @@
                             "next_change_at": {
                                 "type": "string",
                                 "format": "date-time"
+                            },
+                            "retry_after": {
+                                "type": "integer",
+                                "description": "Số giây chờ trước khi thử lại (relink sai mật khẩu nhiều lần)"
+                            },
+                            "retry_at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "roblox_wrong_passwords: lúc đặt lại được"
                             }
                         }
                     }
@@ -1354,6 +1450,7 @@
                     "image_url",
                     "card_type",
                     "purchase_notice",
+                    "login_verification",
                     "fields",
                     "packages",
                     "queue"
@@ -1384,6 +1481,10 @@
                     },
                     "purchase_notice": {
                         "type": ["string", "null"]
+                    },
+                    "login_verification": {
+                        "type": "boolean",
+                        "description": "`true`: Robux Topup. Đơn gửi mật khẩu Roblox của khách trong `fields`, và Roblox có thể hỏi khách xác minh đăng nhập: xem `items[].roblox_login`, webhook `order.action_required`, trả lời bằng `POST /orders/{code}/items/{item}/roblox-login`. Chỉ hiện cho kết nối được shop mở bán."
                     },
                     "fields": {
                         "type": "array",
@@ -1802,7 +1903,8 @@
                     "note",
                     "cards",
                     "queue",
-                    "warranty"
+                    "warranty",
+                    "roblox_login"
                 ],
                 "properties": {
                     "id": {
@@ -1913,6 +2015,9 @@
                                 "type": "boolean"
                             }
                         }
+                    },
+                    "roblox_login": {
+                        "$ref": "#/components/schemas/RobloxLogin"
                     }
                 }
             },
@@ -1983,6 +2088,7 @@
                         "type": "string",
                         "enum": [
                             "order.updated",
+                            "order.action_required",
                             "card_exchange.updated",
                             "deposit.completed",
                             "webhook.test"
@@ -2029,7 +2135,7 @@
                 "properties": {
                     "event": {
                         "type": "string",
-                        "enum": ["order.updated"]
+                        "enum": ["order.updated", "order.action_required"]
                     },
                     "event_id": {
                         "type": "string",
@@ -2721,6 +2827,87 @@
                     },
                     "data": {
                         "$ref": "#/components/schemas/Deposit"
+                    }
+                }
+            },
+            "RobloxLogin": {
+                "type": ["object", "null"],
+                "description": "Robux Topup: bước Roblox đang hỏi khách để đăng nhập; `null` khi không hỏi gì. Hỏi khách trên trang của bạn rồi gửi câu trả lời bằng `POST /orders/{code}/items/{item}/roblox-login`. Trả lời trước `expires_at`, quá hạn thì dòng bị hoàn tiền.",
+                "required": ["step", "actions", "prompt", "expires_at"],
+                "properties": {
+                    "step": {
+                        "type": "string",
+                        "enum": [
+                            "2fa",
+                            "email_code",
+                            "email",
+                            "sq",
+                            "approve",
+                            "partial"
+                        ],
+                        "description": "`2fa`: mã 6 số từ ứng dụng xác thực (hoặc cách khác trong `prompt.methods`); `email_code`: mã 6 số Roblox gửi email (`prompt.masked_email`); `email`: email của tài khoản; `sq`: chọn các game khách đã chơi trong `prompt.games` (`prompt.pick` game); `approve`: khách bấm duyệt đăng nhập trên thiết bị đã đăng nhập Roblox; `partial`: đã nạp một phần, gửi lại mật khẩu (`relink`) để nạp nốt."
+                    },
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "submit_code",
+                                "resend_code",
+                                "switch_method",
+                                "use_email_instead",
+                                "submit_email",
+                                "cancel_login",
+                                "select_games",
+                                "resend_approval",
+                                "relink"
+                            ]
+                        },
+                        "description": "Các `action` được gửi ở bước này."
+                    },
+                    "prompt": {
+                        "type": "object",
+                        "description": "Thông tin cho bước: `methods` (cách xác minh khác, dùng với `switch_method`), `media_type`, `masked_email`, `email_back`, `games` ([{id, name}]), `pick`, `has_error` (lần trước sai).",
+                        "additionalProperties": true
+                    },
+                    "expires_at": {
+                        "type": ["string", "null"],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "AnswerRobloxLoginRequest": {
+                "type": "object",
+                "required": ["action"],
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "submit_code",
+                            "resend_code",
+                            "switch_method",
+                            "use_email_instead",
+                            "submit_email",
+                            "cancel_login",
+                            "select_games",
+                            "resend_approval",
+                            "relink"
+                        ],
+                        "description": "Một trong `items[].roblox_login.actions`."
+                    },
+                    "value": {
+                        "description": "`submit_code`: mã 6 số; `submit_email`: email; `switch_method`: một trong `prompt.methods`; `select_games`: mảng `id` game; `relink`: mật khẩu Roblox. Các action khác không gửi `value`.",
+                        "oneOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        ]
                     }
                 }
             }

@@ -4,6 +4,10 @@ Theo [Semantic Versioning](https://semver.org/lang/vi/). Trước 1.0.0, bản M
 
 ## [Chưa phát hành]
 
+- Robux Topup: `$card2k->orders->answerRobloxLogin($code, $itemId, $action, $value)` gửi câu trả lời xác minh đăng nhập Roblox của khách; model `OrderItem::$roblox_login`, `Product::$login_verification`.
+- Webhook `order.action_required` (`EventType::ORDER_ACTION_REQUIRED`, `data` là `Order`) và event Laravel `OrderActionRequired`.
+- `ErrorCode`: `LOGIN_NOT_WAITING`, `LOGIN_ANSWER_REFUSED`, `ROBLOX_WRONG_PASSWORDS`, `ROBLOX_ORDERS_IN_FLIGHT`.
+
 ## 0.5.0 (2026-12-19)
 
 - Model: `Order::$refunded_amount` và `OrderItem::$refunded_amount` (tiền đã hoàn: cả dòng, hoặc một phần khi dòng xong mà giao thiếu).

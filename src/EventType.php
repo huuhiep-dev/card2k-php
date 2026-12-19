@@ -15,6 +15,9 @@ final class EventType
     /** Đơn đổi trạng thái; `data` là `Order`. */
     public const ORDER_UPDATED = 'order.updated';
 
+    /** Robux Topup: Roblox hỏi khách xác minh đăng nhập; `data` là `Order`, dòng cần trả lời có `roblox_login`. */
+    public const ORDER_ACTION_REQUIRED = 'order.action_required';
+
     /** Thẻ có kết quả; `data` là `CardExchange`. */
     public const CARD_EXCHANGE_UPDATED = 'card_exchange.updated';
 

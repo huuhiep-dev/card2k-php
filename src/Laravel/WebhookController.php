@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Card2K\Laravel;
 
 use Card2K\Laravel\Events\CardExchangeUpdated;
+use Card2K\EventType;
 use Card2K\Laravel\Events\DepositCompleted;
+use Card2K\Laravel\Events\OrderActionRequired;
 use Card2K\Laravel\Events\OrderUpdated;
 use Card2K\Laravel\Events\WebhookReceived;
 use Card2K\Model\CardExchange;
@@ -21,7 +23,8 @@ use Illuminate\Http\Response;
 
 /**
  * `Route::card2kWebhook()`: kiểm chữ ký, bỏ sự kiện đã xử lý (theo `event_id`), rồi phát
- * `WebhookReceived` và event theo loại (`OrderUpdated`, `CardExchangeUpdated`, `DepositCompleted`).
+ * `WebhookReceived` và event theo loại (`OrderUpdated`, `OrderActionRequired`, `CardExchangeUpdated`,
+ * `DepositCompleted`).
  *
  * `event_id` chỉ được nhớ sau khi các listener chạy xong: listener lỗi thì shop nhận HTTP 500 và
  * gửi lại sau, không bị mất sự kiện. Việc nặng nên để listener `ShouldQueue`.
@@ -49,7 +52,9 @@ final class WebhookController
         $events->dispatch(new WebhookReceived($event));
 
         $data = $event->data;
-        if ($data instanceof Order) {
+        if ($data instanceof Order && $event->event === EventType::ORDER_ACTION_REQUIRED) {
+            $events->dispatch(new OrderActionRequired($data, $event));
+        } elseif ($data instanceof Order) {
             $events->dispatch(new OrderUpdated($data, $event));
         } elseif ($data instanceof CardExchange) {
             $events->dispatch(new CardExchangeUpdated($data, $event));

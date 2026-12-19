@@ -6,6 +6,7 @@ namespace Card2K\Tests\Laravel;
 
 use Card2K\Laravel\Events\CardExchangeUpdated;
 use Card2K\Laravel\Events\DepositCompleted;
+use Card2K\Laravel\Events\OrderActionRequired;
 use Card2K\Laravel\Events\OrderUpdated;
 use Card2K\Laravel\Events\WebhookReceived;
 use Card2K\Laravel\WebhookRoute;
@@ -89,12 +90,15 @@ final class WebhookRouteTest extends LaravelTestCase
         $this->sendWebhook('order.updated', ['code' => 'DH1', 'reference' => 'DON-1', 'status' => 'completed'], eventId: 'e-order')->assertOk();
         $this->sendWebhook('card_exchange.updated', ['id' => '123', 'reference' => 'THE-1', 'status' => 'success', 'amount' => 8500], eventId: 'e-card')->assertOk();
         $this->sendWebhook('deposit.completed', ['code' => 'AB12', 'status' => 'completed', 'paid_amount' => 50000], eventId: 'e-deposit')->assertOk();
+        $this->sendWebhook('order.action_required', ['code' => 'DH2', 'reference' => 'DON-2', 'status' => 'processing', 'items' => [['id' => 7, 'roblox_login' => ['step' => '2fa', 'actions' => ['submit_code'], 'prompt' => [], 'expires_at' => null]]]], eventId: 'e-login')->assertOk();
         $this->sendWebhook('webhook.test', ['partner_id' => 'P1', 'message' => 'Xin chào'], eventId: 'e-test')->assertOk();
 
         Event::assertDispatched(OrderUpdated::class, fn (OrderUpdated $e): bool => $e->order->reference === 'DON-1' && $e->event->event_id === 'e-order');
+        Event::assertDispatchedTimes(OrderUpdated::class, 1);
+        Event::assertDispatched(OrderActionRequired::class, fn (OrderActionRequired $e): bool => ($e->order->items[0]->roblox_login['step'] ?? null) === '2fa');
         Event::assertDispatched(CardExchangeUpdated::class, fn (CardExchangeUpdated $e): bool => $e->card->amount === 8500);
         Event::assertDispatched(DepositCompleted::class, fn (DepositCompleted $e): bool => $e->deposit->paid_amount === 50000);
-        Event::assertDispatchedTimes(WebhookReceived::class, 4);
+        Event::assertDispatchedTimes(WebhookReceived::class, 5);
         Event::assertDispatched(WebhookReceived::class, fn (WebhookReceived $e): bool => $e->event->event === 'webhook.test' && $e->event->data === ['partner_id' => 'P1', 'message' => 'Xin chào']);
     }
 
